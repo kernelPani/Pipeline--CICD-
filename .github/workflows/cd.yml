@@ -1,0 +1,60 @@
+name: Continuous Deployment
+
+on:
+  push:
+    branches: [ "main" ]
+    # Se ejecuta solo si el CI pasa (implicitamente si es secuencial o explícitamente con needs)
+    # Pero en push a main solemos querer que corran ambos. 
+    # Para simplificar, este workflow se dispara en push a main.
+    # En un escenario real, 'needs: test' aseguraría que primero pasen los tests.
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/cicd-demo
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Log in to the Container registry
+      uses: docker/login-action@v2
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract metadata (tags, labels) for Docker
+      id: meta
+      uses: docker/metadata-action@v4
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=sha,format=long
+          latest
+
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+    
+    # Simulación de Deploy a Kubernetes
+    # En un caso real, necesitarías configurar un KUBECONFIG en los secretos del repositorio
+    - name: Deploy to Kubernetes (Simulated)
+      run: |
+        echo "Simulando despliegue a Kubernetes..."
+        echo "Configurando contexto..."
+        # echo "${{ secrets.KUBECONFIG }}" > kubeconfig.yaml
+        # export KUBECONFIG=kubeconfig.yaml
+        echo "Aplicando manifiestos..."
+        # kubectl apply -f k8s/
+        echo "Despliegue completado con éxito."
